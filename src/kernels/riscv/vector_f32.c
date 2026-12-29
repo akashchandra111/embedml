@@ -21,13 +21,14 @@ void elml_riscv_dense_f32(const float *weights, const float *biases,
       const size_t vl = __riscv_vsetvl_e32m1((size_t)(in_dim - i));
       const vfloat32m1_t w = __riscv_vle32_v_f32m1(row + i, vl);
       const vfloat32m1_t x = __riscv_vle32_v_f32m1(input + i, vl);
-      accumulator = __riscv_vfmacc_vv_f32m1(accumulator, w, x, vl);
+      accumulator = __riscv_vfmacc_vv_f32m1_tu(accumulator, w, x, vl);
       i += (uint32_t)vl;
     }
 
-    const vfloat32m1_t zero = __riscv_vfmv_v_f_f32m1(0.0f, max_vl);
+    const size_t red_vl = (size_t)in_dim < max_vl ? (size_t)in_dim : max_vl;
+    const vfloat32m1_t zero = __riscv_vfmv_v_f_f32m1(0.0f, 1);
     const vfloat32m1_t total =
-        __riscv_vfredusum_vs_f32m1_f32m1(accumulator, zero, max_vl);
+        __riscv_vfredusum_vs_f32m1_f32m1(accumulator, zero, red_vl);
     output[o] = __riscv_vfmv_f_s_f32m1_f32(total) + biases[o];
   }
 }
